@@ -1,0 +1,16 @@
+{
+  "name": "hirelane",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HireLane is a personal project for tracking job applications, referrals and interviews.",
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "setup": "npm install && npm --prefix server install && npm --prefix client install",
+    "test": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
