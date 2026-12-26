@@ -1,20 +1,8 @@
 import { Link } from 'react-router-dom';
-import { daysInCurrentStage, formatDate, formatDays, toDayKey, todayKey } from '../utils/dates.js';
+import { daysInCurrentStage, formatDate, formatDays } from '../utils/dates.js';
 import Button from './Button.jsx';
+import FollowUpDate from './FollowUpDate.jsx';
 import StageBadge from './StageBadge.jsx';
-
-const FINISHED_STAGES = ['Offer', 'Rejected', 'No response'];
-
-function FollowUp({ application }) {
-  if (!application.nextFollowUpDate) return <span className="text-stone-400">—</span>;
-  const overdue = toDayKey(application.nextFollowUpDate) < todayKey() && !FINISHED_STAGES.includes(application.stage);
-  return (
-    <span className={overdue ? 'font-medium text-red-700' : undefined}>
-      {formatDate(application.nextFollowUpDate)}
-      {overdue && <span className="ml-1.5 text-xs font-medium uppercase tracking-wide">overdue</span>}
-    </span>
-  );
-}
 
 function RowActions({ application, onEdit, onDelete }) {
   return (
@@ -64,7 +52,7 @@ export default function ApplicationTable({ applications, onEdit, onDelete }) {
                 <td className="px-4 py-3"><StageBadge stage={application.stage} /></td>
                 <td className="px-4 py-3 text-stone-700">{application.source}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-stone-700">{formatDate(application.appliedDate)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-stone-700"><FollowUp application={application} /></td>
+                <td className="whitespace-nowrap px-4 py-3 text-stone-700"><FollowUpDate application={application} /></td>
                 <td className="whitespace-nowrap px-4 py-3 text-stone-700">{formatDays(daysInCurrentStage(application))}</td>
                 <td className="px-4 py-3"><RowActions application={application} onEdit={onEdit} onDelete={onDelete} /></td>
               </tr>
@@ -96,7 +84,7 @@ export default function ApplicationTable({ applications, onEdit, onDelete }) {
               </div>
               <div>
                 <dt className="text-stone-500">Follow-up</dt>
-                <dd className="text-stone-800"><FollowUp application={application} /></dd>
+                <dd className="text-stone-800"><FollowUpDate application={application} /></dd>
               </div>
               <div>
                 <dt className="text-stone-500">In stage</dt>

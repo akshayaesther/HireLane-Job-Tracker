@@ -6,11 +6,14 @@ import ApplicationFormModal from '../components/ApplicationFormModal.jsx';
 import ApplicationTable from '../components/ApplicationTable.jsx';
 import Button from '../components/Button.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import KanbanBoard from '../components/KanbanBoard.jsx';
 import Notice from '../components/Notice.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateMessages.jsx';
+import ToastStack from '../components/ToastStack.jsx';
 import ViewToggle from '../components/ViewToggle.jsx';
 import { useApplications } from '../hooks/useApplications.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
+import { useStageMoves } from '../hooks/useStageMoves.js';
 import { filterApplications, sortApplications } from '../utils/applications.js';
 
 const VIEW_KEY = 'hirelane_view';
@@ -18,9 +21,10 @@ const NO_FILTERS = { search: '', stage: '', source: '', sort: 'updated' };
 
 export default function ApplicationsPage() {
   usePageTitle('Applications');
-  const { applications, status, error, reload, upsert, remove } = useApplications();
+  const { applications, status, error, reload, upsert, remove, setApplications } = useApplications();
+  const { moveCard, pendingIds, toasts, dismissToast } = useStageMoves({ applications, setApplications, upsert });
 
-  const [view, setView] = useState(() => (localStorage.getItem(VIEW_KEY) === 'kanban' ? 'kanban' : 'table'));
+  const [view, setView] = useState(() => (localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'kanban'));
   const [filters, setFilters] = useState(NO_FILTERS);
   const [formFor, setFormFor] = useState(null); // null = closed, 'new' = add, or an application = edit
   const [deleting, setDeleting] = useState(null);
@@ -72,14 +76,6 @@ export default function ApplicationsPage() {
         action={addButton}
       />
     );
-  } else if (view === 'kanban') {
-    content = (
-      <EmptyState
-        title="The Kanban board is coming next"
-        message="For now, use the Table view to add, edit and search your applications."
-        action={<Button variant="secondary" onClick={() => chooseView('table')}>Switch to Table</Button>}
-      />
-    );
   } else {
     content = (
       <div className="space-y-4">
@@ -89,8 +85,11 @@ export default function ApplicationsPage() {
           onClear={() => setFilters((current) => ({ ...NO_FILTERS, sort: current.sort }))}
           shown={visible.length}
           total={applications.length}
+          showSort={view === 'table'}
         />
-        {visible.length === 0 ? (
+        {view === 'kanban' ? (
+          <KanbanBoard applications={visible} pendingIds={pendingIds} onMove={moveCard} />
+        ) : visible.length === 0 ? (
           <EmptyState
             title="No applications match"
             message="Try a different search, or clear the filters."
@@ -123,6 +122,8 @@ export default function ApplicationsPage() {
 
         <div className="mt-5">{content}</div>
       </main>
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
       {formFor && (
         <ApplicationFormModal

@@ -29,3 +29,17 @@ export function sortApplications(applications, sort) {
     return direction * (new Date(a.appliedDate) - new Date(b.appliedDate));
   });
 }
+
+/** When the application last changed stage (the newest history entry), as a number for sorting. */
+function lastStageChange(application) {
+  const last = application.stageHistory?.[application.stageHistory.length - 1];
+  return new Date(last ? last.changedAt : application.updatedAt).getTime();
+}
+
+/** Groups applications by stage. Inside each column the most recent stage change comes first. */
+export function groupByStage(applications, stages) {
+  const columns = Object.fromEntries(stages.map((stage) => [stage, []]));
+  for (const application of applications) columns[application.stage]?.push(application);
+  for (const stage of stages) columns[stage].sort((a, b) => lastStageChange(b) - lastStageChange(a));
+  return columns;
+}

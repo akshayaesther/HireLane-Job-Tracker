@@ -6,7 +6,7 @@ const selectClasses =
   'min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900 shadow-sm focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-200';
 
 /** Search box, stage and source filters, and the sort order for the table. */
-export default function ApplicationFilters({ filters, onChange, onClear, shown, total }) {
+export default function ApplicationFilters({ filters, onChange, onClear, shown, total, showSort = true }) {
   const active = filters.search || filters.stage || filters.source;
 
   return (
@@ -42,7 +42,7 @@ export default function ApplicationFilters({ filters, onChange, onClear, shown, 
             ))}
           </select>
         </div>
-        <div className="col-span-2 lg:col-span-1">
+        <div className={`col-span-2 lg:col-span-1 ${showSort ? "" : "hidden"}`}>
           <label htmlFor="sort" className="mb-1.5 block text-sm font-medium text-stone-800">Sort by</label>
           <select id="sort" value={filters.sort} onChange={(event) => onChange({ sort: event.target.value })} className={selectClasses}>
             {SORT_OPTIONS.map((option) => (
