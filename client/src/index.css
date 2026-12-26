@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/*
+  HireLane design tokens.
+  - One accent colour: a deep teal. Used for buttons, links, focus rings and the logo.
+  - Neutrals are Tailwind's "stone" (a warm grey), so the page feels calm, not clinical.
+  - Stage badge colours are added in Part 3, next to the components that use them.
+*/
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-accent-50: #f0fdfa;
+  --color-accent-100: #ccfbf1;
+  --color-accent-200: #99f6e4;
+  --color-accent-300: #5eead4;
+  --color-accent-400: #2dd4bf;
+  --color-accent-500: #14b8a6;
+  --color-accent-600: #0d9488;
+  --color-accent-700: #0f766e;
+  --color-accent-800: #115e59;
+  --color-accent-900: #134e4a;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply min-h-screen bg-stone-50 font-sans text-stone-900 antialiased;
+  }
+
+  /* One consistent, visible keyboard focus style for everything clickable. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
