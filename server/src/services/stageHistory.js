@@ -6,7 +6,7 @@
 
 import { POST_APPLIED_STAGES } from '../models/constants.js';
 import { HttpError, fieldError } from '../utils/HttpError.js';
-import { dayToMoment, isFutureDay, toDayKey } from '../utils/dates.js';
+import { dayToMoment, formatReadable, isFutureDay, toDayKey } from '../utils/dates.js';
 
 const MSG_FUTURE_STAGE = "Stage date can't be in the future.";
 const MSG_FUTURE_APPLIED = "Applied date can't be in the future.";
@@ -107,7 +107,7 @@ export function applyStageChange(app, newStage, changedDay, now) {
   if (day < previousDay) {
     throw fieldError(
       'changedAt',
-      `Stage date can't be earlier than the previous stage change (${previousDay}).`,
+      `Stage date can't be earlier than the previous stage change (${formatReadable(previous.changedAt)}).`,
     );
   }
 
@@ -123,6 +123,79 @@ export function applyStageChange(app, newStage, changedDay, now) {
   history.push(entry);
   app.stage = newStage;
   return true;
+}
+
+/**
+ * Edits appliedDate from the normal edit route. This is the ONE case where that route may touch
+ * stageHistory: the first "Applied" entry is moved to the same date, so the two never disagree.
+ *
+ * `newDay` is a day key, or null to clear the date. Rules (all by calendar day in IST):
+ *  - A date in the future is rejected (checked by the caller).
+ *  - If there is an Applied entry, the new day must not be earlier than the entry before it, nor
+ *    later than the entry after it. Same-day is fine. Otherwise the timeline would be out of order.
+ *  - If there is an Applied entry, the date cannot be cleared (the history says it was applied).
+ *  - If there is no Applied entry (an application created at, say, Rejected), only appliedDate
+ *    changes, and it must not be later than the first stage after Wishlist.
+ *  - Nothing is saved here; everything is checked before anything is changed.
+ */
+export function applyAppliedDateEdit(app, newDay, now) {
+  const history = app.stageHistory;
+  const index = history.findIndex((entry) => entry.stage === 'Applied');
+  const hasAppliedEntry = index !== -1;
+
+  if (newDay === null) {
+    if (hasAppliedEntry) {
+      throw fieldError(
+        'appliedDate',
+        `The history shows this application reached Applied on ${formatReadable(history[index].changedAt)}, so the applied date can't be cleared. Change it to another date instead.`,
+      );
+    }
+    app.appliedDate = undefined;
+    return;
+  }
+
+  if (!hasAppliedEntry) {
+    if (app.stage === 'Wishlist') {
+      throw fieldError('appliedDate', 'A Wishlist application has not been applied to yet.');
+    }
+    const firstAfterWishlist = history.find((entry) => entry.stage !== 'Wishlist');
+    if (firstAfterWishlist && newDay > toDayKey(firstAfterWishlist.changedAt)) {
+      throw fieldError(
+        'appliedDate',
+        `Applied date can't be later than when it moved to ${firstAfterWishlist.stage} (${formatReadable(firstAfterWishlist.changedAt)}).`,
+      );
+    }
+    if (!app.appliedDate || toDayKey(app.appliedDate) !== newDay) {
+      app.appliedDate = dayToMoment(newDay, now);
+    }
+    return;
+  }
+
+  const entry = history[index];
+  if (toDayKey(entry.changedAt) === newDay && app.appliedDate && toDayKey(app.appliedDate) === newDay) {
+    return; // same day as before: leave the exact times alone
+  }
+
+  const previous = history[index - 1];
+  const next = history[index + 1];
+  if (previous && newDay < toDayKey(previous.changedAt)) {
+    throw fieldError(
+      'appliedDate',
+      `Applied date can't be earlier than the previous stage change (${previous.stage}, ${formatReadable(previous.changedAt)}). That would put the history out of order.`,
+    );
+  }
+  if (next && newDay > toDayKey(next.changedAt)) {
+    throw fieldError(
+      'appliedDate',
+      `Applied date can't be later than the next stage change (${next.stage}, ${formatReadable(next.changedAt)}). That would put the history out of order.`,
+    );
+  }
+
+  let moment = dayToMoment(newDay, now);
+  if (previous && moment < previous.changedAt) moment = previous.changedAt; // same day as previous
+  if (next && moment > next.changedAt) moment = next.changedAt; // same day as next
+  entry.changedAt = moment;
+  app.appliedDate = moment;
 }
 
 /**

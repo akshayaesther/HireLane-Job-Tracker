@@ -10,6 +10,9 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  // True when the server rejected our token (it expired, or the account is gone), as opposed to
+  // the user logging out. The login page uses it to explain why they were sent back there.
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   // Decided synchronously on the very first render. With a saved token we start in 'loading',
   // so a refresh shows a spinner and never flashes the login page.
@@ -23,9 +26,20 @@ export function AuthProvider({ children }) {
     setStatus('unauthenticated');
   }, []);
 
+  const expireSession = useCallback(() => {
+    clearSession();
+    setSessionExpired(true);
+  }, [clearSession]);
+
+  const logout = useCallback(() => {
+    clearSession();
+    setSessionExpired(false);
+  }, [clearSession]);
+
   const startSession = useCallback((token, nextUser) => {
     localStorage.setItem(TOKEN_KEY, token);
     setUser(nextUser);
+    setSessionExpired(false);
     setStatus('authenticated');
   }, []);
 
@@ -54,9 +68,9 @@ export function AuthProvider({ children }) {
 
   // A 401 from any later request means the token expired: log out everywhere in the app.
   useEffect(() => {
-    setUnauthorizedHandler(clearSession);
+    setUnauthorizedHandler(expireSession);
     return () => setUnauthorizedHandler(null);
-  }, [clearSession]);
+  }, [expireSession]);
 
   // Logging out in one browser tab logs out the others too.
   useEffect(() => {
@@ -87,8 +101,8 @@ export function AuthProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ user, status, login, register, logout: clearSession, retry: restoreSession }),
-    [user, status, login, register, clearSession, restoreSession],
+    () => ({ user, status, sessionExpired, login, register, logout, retry: restoreSession }),
+    [user, status, sessionExpired, login, register, logout, restoreSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

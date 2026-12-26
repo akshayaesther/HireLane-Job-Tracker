@@ -14,6 +14,12 @@ export function ProtectedRoute() {
 /** Login and register. Already logged in? Go straight to the app instead. */
 export function PublicOnlyRoute() {
   const { status } = useAuth();
-  if (status === 'authenticated') return <Navigate to="/applications" replace />;
+  const location = useLocation();
+  if (status === 'authenticated') {
+    // If we were sent here from a page (for example after the session expired), go back to it.
+    const from = location.state?.from;
+    const backTo = typeof from === 'string' && from.startsWith('/applications') ? from : '/applications';
+    return <Navigate to={backTo} replace />;
+  }
   return <Outlet />;
 }

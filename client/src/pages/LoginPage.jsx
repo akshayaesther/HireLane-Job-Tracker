@@ -19,7 +19,7 @@ function validate({ email, password }) {
 
 export default function LoginPage() {
   usePageTitle('Log in');
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const { values, errors, formError, submitting, handleChange, handleSubmit } = useAuthForm({
     initialValues: { email: '', password: '' },
     validate,
@@ -40,6 +40,9 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        {sessionExpired && !formError && (
+          <Alert kind="info">Your session expired, so you were logged out. Please log in again to continue.</Alert>
+        )}
         {formError && <Alert>{formError}</Alert>}
 
         <FormField

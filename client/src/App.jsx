@@ -3,6 +3,7 @@ import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx';
 import ServerUnreachable from './components/ServerUnreachable.jsx';
 import { FullScreenSpinner } from './components/Spinner.jsx';
 import { useAuth } from './context/AuthContext.jsx';
+import ApplicationDetailPage from './pages/ApplicationDetailPage.jsx';
 import ApplicationsPage from './pages/ApplicationsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
@@ -23,6 +24,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/applications" element={<ApplicationsPage />} />
+        <Route path="/applications/:id" element={<ApplicationDetailPage />} />
       </Route>
 
       {/* "/" and any unknown address: the guards decide between /applications and /login. */}

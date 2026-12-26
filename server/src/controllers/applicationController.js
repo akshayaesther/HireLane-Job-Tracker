@@ -1,13 +1,14 @@
 import { Application } from '../models/Application.js';
 import {
+  applyAppliedDateEdit,
   applyStageChange,
   assertAppliedDay,
   buildInitialHistory,
   undoLastStageChange,
 } from '../services/stageHistory.js';
 import { now } from '../utils/clock.js';
-import { dayToMoment, dayToNoon } from '../utils/dates.js';
-import { HttpError, fieldError } from '../utils/HttpError.js';
+import { dayToNoon } from '../utils/dates.js';
+import { HttpError } from '../utils/HttpError.js';
 import {
   changeStageSchema,
   createApplicationSchema,
@@ -74,6 +75,7 @@ export async function create(req, res) {
 
 // PUT: edits the ordinary fields. `stage` and `stageHistory` are not in the edit schema,
 // so whatever the client sends for them is thrown away. Stage changes use the PATCH route only.
+// The single exception: editing appliedDate also moves the Applied history entry (see above).
 export async function update(req, res) {
   const current = now();
   const body = { ...(req.body ?? {}) };
@@ -92,15 +94,10 @@ export async function update(req, res) {
   }
 
   if (data.appliedDate !== undefined) {
-    if (data.appliedDate) {
-      assertAppliedDay(data.appliedDate, current);
-      if (app.stage === 'Wishlist') {
-        throw fieldError('appliedDate', 'A Wishlist application has not been applied to yet.');
-      }
-      app.appliedDate = dayToMoment(data.appliedDate, current);
-    } else {
-      app.appliedDate = undefined;
-    }
+    assertAppliedDay(data.appliedDate, current);
+    // Moves the Applied history entry to the same date (or rejects the edit if that would put
+    // the timeline out of order). The only place the edit route is allowed to touch stageHistory.
+    applyAppliedDateEdit(app, data.appliedDate, current);
     // The user now owns this date, so "undo" must never clear it automatically.
     for (const entry of app.stageHistory) entry.filledAppliedDate = undefined;
   }

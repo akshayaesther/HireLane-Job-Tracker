@@ -20,6 +20,19 @@ export function toDayKey(date) {
   return dayFormatter.format(date);
 }
 
+const readableFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIMEZONE,
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** How dates appear in messages shown to the user: "26 Dec 2026" (IST). */
+export function formatReadable(date) {
+  const parts = Object.fromEntries(readableFormatter.formatToParts(date).map((p) => [p.type, p.value]));
+  return `${parts.day} ${parts.month} ${parts.year}`;
+}
+
 /** True if the string is a real calendar date, e.g. rejects "2026-02-30". */
 function isRealDay(dayKey) {
   if (!DAY_KEY.test(dayKey)) return false;
