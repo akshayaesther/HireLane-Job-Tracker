@@ -86,3 +86,43 @@ describe("one user cannot see or change another user's applications", () => {
     assert.equal((await Application.countDocuments({ _id: bobs.id })), 1);
   });
 });
+
+describe('the other ways in', () => {
+  it('every application route needs a login (401 with no token, 401 with a bad token)', async () => {
+    const { id } = await setup();
+    const routes = [
+      ['get', '/api/applications'],
+      ['post', '/api/applications'],
+      ['get', `/api/applications/${id}`],
+      ['put', `/api/applications/${id}`],
+      ['delete', `/api/applications/${id}`],
+      ['patch', `/api/applications/${id}/stage`],
+      ['post', `/api/applications/${id}/stage/undo`],
+    ];
+    for (const token of [null, 'not-a-real-token']) {
+      for (const [method, url] of routes) {
+        const res = await api(token)[method](url).send({ company: 'x', stage: 'Offer' });
+        assert.equal(res.status, 401, `${method.toUpperCase()} ${url} with token ${token}`);
+      }
+    }
+    assert.equal(await Application.countDocuments(), 1); // nothing was created or deleted
+  });
+
+  it("B cannot undo A's move, even by naming the right stage, and A's history stays intact", async () => {
+    const { a, b, id } = await setup();
+    await api(a.token).patch(`/api/applications/${id}/stage`).send({ stage: 'Interview' });
+    const before = await Application.findById(id).lean();
+
+    const res = await api(b.token).post(`/api/applications/${id}/stage/undo`).send({ expectedStage: 'Interview' });
+    assert.equal(res.status, 404);
+    assert.deepEqual(await Application.findById(id).lean(), before);
+    assert.equal(before.stageHistory.length, 2);
+  });
+
+  it("B cannot change A's applied date, so A's stage history cannot be touched through the edit route", async () => {
+    const { b, id, original } = await setup();
+    const res = await api(b.token).put(`/api/applications/${id}`).send({ appliedDate: '2020-01-01' });
+    assert.equal(res.status, 404);
+    assert.deepEqual(await Application.findById(id).lean(), original);
+  });
+});
